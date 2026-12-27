@@ -10,7 +10,7 @@ from difflib import get_close_matches
 from fuzzywuzzy import process
 from datetime import datetime
 import os, csv, uuid
-from openai import OpenAI
+from modules.ai_config import get_openai_client
 
 CSV_FILE = "session_logs.csv"
 ai_tip_cache = {}
@@ -54,48 +54,116 @@ def match_symptoms(symptoms, symptom_columns):
                 matched.append(fuzzy_match)
     return matched
 
+
 def predict_disease(symptoms, models, le, symptom_columns):
+    """
+    Predict a condition using majority voting across
+    successfully executed ML models.
+
+    Agreement measures how many successful models
+    selected the winning class. It is not clinical
+    confidence or a probability of correctness.
+    """
+
     matched = match_symptoms(symptoms, symptom_columns)
+
+
+    matched = list(dict.fromkeys(matched))
+
     if not matched:
-        return None, 0
-    input_data = [1 if symptom in matched else 0 for symptom in symptom_columns]
+        return None, 0.0
+
+    input_data = [
+        1 if symptom in matched else 0
+        for symptom in symptom_columns
+    ]
+
     df = pd.DataFrame([input_data], columns=symptom_columns)
-    preds = []
-    weights = [20, 20, 20, 20, 20]
-    for i, model in enumerate(models.values()):
+
+    predictions = []
+
+    for model_name, model in models.items():
         try:
-            pred = le.inverse_transform([model.predict(df)[0]])[0]
-            preds.append((pred, weights[i]))
+            encoded_prediction = model.predict(df)[0]
+            prediction = le.inverse_transform(
+                [encoded_prediction]
+            )[0]
+
+            predictions.append(str(prediction))
+
         except Exception as e:
-            with open("error_logs.txt", "a") as f:
-                f.write(f"{datetime.now()}: {str(e)}\n")
-    final_pred = Counter()
-    for p, w in preds:
-        final_pred[p] += w
-    disease = final_pred.most_common(1)[0][0] if final_pred else None
-    conf = (final_pred.most_common(1)[0][1] / sum(weights)) * 100 if final_pred else 0
-    return disease, conf
+            with open("error_logs.txt", "a", encoding="utf-8") as f:
+                f.write(
+                    f"{datetime.now()} | "
+                    f"{model_name}: {str(e)}\n"
+                )
+
+    if not predictions:
+        return None, 0.0
+
+    votes = Counter(predictions)
+
+    disease, winning_votes = votes.most_common(1)[0]
+
+
+    agreement = (
+        winning_votes / len(predictions)
+    ) * 100
+
+    return disease, round(agreement, 2)
+
+
 
 def get_ai_tip(disease, language):
     key = f"{disease}_{language}"
+
+    # Return cached tip if available
     if key in ai_tip_cache:
         return ai_tip_cache[key]
-    prompt = f"Provide a very short safe health tip for {disease}, in {language}."
+
+    # Get shared OpenAI client
+    client = get_openai_client()
+
+    if client is None:
+        return "💡 Tip unavailable right now."
+
+    prompt = f"""
+    You are an educational AI health assistant.
+
+    Provide one very short, safe and practical health
+    education tip about {disease}.
+
+    Respond in {language}.
+
+    Do not diagnose, prescribe medication or recommend
+    changing prescribed treatment.
+    Encourage professional medical advice where appropriate.
+    """
+
     try:
-        client = OpenAI(api_key=st.secrets["OPENAI_API_KEY"])
-        resp = client.chat.completions.create(
-            model="gpt-3.5-turbo",
-            messages=[{"role": "user", "content": prompt}],
-            max_tokens=40,
+        response = client.chat.completions.create(
+            model="gpt-4o-mini",
+            messages=[
+                {"role": "user", "content": prompt}
+            ],
+            max_tokens=100,
             temperature=0.4
         )
-        tip = resp.choices[0].message.content.strip()
-        ai_tip_cache[key] = tip
-        return tip
-    except Exception as e:
-        with open("error_logs.txt", "a") as f:
-            f.write(f"{datetime.now()}: {str(e)}\n")
+
+        tip = response.choices[0].message.content.strip()
+
+        if tip:
+            ai_tip_cache[key] = tip
+            return tip
+
         return "💡 Tip unavailable right now."
+
+    except Exception as e:
+        with open("error_logs.txt", "a", encoding="utf-8") as f:
+            f.write(f"{datetime.now()}: {str(e)}\n")
+
+        return "💡 Tip unavailable right now."
+
 
 # -------------------------------
 # Follow-up questions
@@ -196,39 +264,55 @@ def run_symptom_checker():
 # -------------------------------
 def run_prediction(user_symptoms, models, le, symptom_columns, language):
     prediction_symptoms = list(user_symptoms)
-    for k, v in st.session_state.answers.items():
-        if v and k not in prediction_symptoms:
-            prediction_symptoms.append(k)
 
-    disease, conf = predict_disease(prediction_symptoms, models, le, symptom_columns)
-    risk = "Low" if conf < 40 else "Medium" if conf < 70 else "High"
+    # Add symptoms from follow-up answers
+    for key, value in st.session_state.answers.items():
+        if value and key not in prediction_symptoms:
+            prediction_symptoms.append(key)
 
-    # AI fallback if ML is weak
+    # Generate ML prediction
+    disease, agreement = predict_disease(
+        prediction_symptoms, models, le, symptom_columns
+    )
+
     ai_tip = ""
-    if disease is None or conf < 50:
-        try:
-            client = OpenAI(api_key=st.secrets["OPENAI_API_KEY"])
-            ai_prompt = f"Based on these symptoms: {', '.join(prediction_symptoms)}. Suggest 1–3 possible diseases and a short safe health tip in English."
-            response = client.chat.completions.create(
-                model="gpt-3.5-turbo",
-                messages=[{"role": "user", "content": ai_prompt}],
-                max_tokens=150,
-                temperature=0.6
-            )
-            ai_tip = response.choices[0].message.content.strip()
-            disease = "AI Suggested"
-            conf = 0
-            st.info(f"🤖 AI Suggested Possible Diseases & Tip:\n{ai_tip}")
-            st.success(f"Confidence: {conf:.1f}% | Risk: {risk}")
-        except Exception as e:
-            st.warning("💡 AI tip unavailable right now.")
-    else:
-        ai_tip = get_ai_tip(disease, language)
-        st.info(f"**Predicted Disease:** {disease}")
-        st.success(f"Confidence: {conf:.1f}% | Risk: {risk}")
-        st.write(f"💡 {ai_tip}")
 
-    # --- Log session ---
+    st.markdown("### 🧠 Prediction Results")
+
+    if disease is not None:
+        st.success(f"Predicted condition: {disease}")
+
+        st.metric("Model Agreement", f"{agreement:.1f}%")
+
+        st.caption(
+            "Model agreement indicates how many successfully executed "
+            "models selected the same result. It is not a medical "
+            "confidence score or diagnosis."
+        )
+
+        # Get optional AI health tip
+        ai_tip = get_ai_tip(disease, language)
+
+        if ai_tip and "unavailable" not in ai_tip.lower():
+            st.info(f"💡 AI Health Tip: {ai_tip}")
+        else:
+            st.info(
+                "AI health tips are temporarily unavailable. "
+                "The ML prediction is still available."
+            )
+
+    else:
+        st.warning(
+            "The machine learning models could not generate a "
+            "prediction from the supplied symptoms."
+        )
+
+    st.caption(
+        "Educational demonstration only. This result is not a medical "
+        "diagnosis or a substitute for professional care."
+    )
+
+    # Log session
     if st.session_state.session_id is None:
         st.session_state.session_id = str(uuid.uuid4())
 
@@ -237,20 +321,37 @@ def run_prediction(user_symptoms, models, le, symptom_columns, language):
         "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
         "symptoms": ", ".join(prediction_symptoms),
         "followup_answers": json.dumps(st.session_state.answers),
-        "predicted_disease": disease,
-        "confidence": conf,
-        "risk": risk,
+        "predicted_disease": disease or "No prediction",
+        "confidence": agreement,
+        "risk": "Not assessed",
         "ai_tip": ai_tip,
     }
+
     with open(CSV_FILE, "a", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=result.keys())
+
         if f.tell() == 0:
             writer.writeheader()
+
         writer.writerow(result)
 
+    # Celebration animation
     st.balloons()
+
+    # Start a new prediction
     if st.button("🔁 Start New Prediction"):
-        for k in ["followup_index", "selected_main_symptom", "answers", "followup_queue", "session_id"]:
-            st.session_state[k] = None if k in ["selected_main_symptom","session_id"] else 0 if k=="followup_index" else {}
+        for key in [
+            "followup_index",
+            "selected_main_symptom",
+            "answers",
+            "followup_queue",
+            "session_id"
+        ]:
+            st.session_state[key] = (
+                None if key in ["selected_main_symptom", "session_id"]
+                else 0 if key == "followup_index"
+                else {}
+            )
+
         st.session_state.page = "main"
         st.rerun()

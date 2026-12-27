@@ -1,5 +1,52 @@
-# Ignore Streamlit secrets
+
+# ==============================
+# Environment variables and secrets
+# ==============================
+.env
+.env.*
+!.env.example
+.streamlit/secrets.toml
 app/.streamlit/secrets.toml
 
-# Ignore all Jupyter notebook checkpoints
+# ==============================
+# Python virtual environments
+# ==============================
+.venv/
+venv/
+env/
+
+# ==============================
+# Python cache files
+# ==============================
+__pycache__/
+*.py[cod]
+*$py.class
+
+# ==============================
+# Jupyter notebook checkpoints
+# ==============================
 **/.ipynb_checkpoints/
+
+# ==============================
+# Private application records
+# ==============================
+session_logs.csv
+app/session_logs.csv
+error_logs.txt
+
+# ==============================
+# Temporary and log files
+# ==============================
+*.log
+*.tmp
+
+# ==============================
+# Operating system files
+# ==============================
+.DS_Store
+Thumbs.db
+
+# ==============================
+# Editor settings
+# ==============================
+.vscode/

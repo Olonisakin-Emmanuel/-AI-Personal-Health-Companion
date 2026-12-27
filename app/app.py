@@ -9,6 +9,7 @@ from openai import OpenAI
 from modules.symptom_checker import run_symptom_checker
 from modules.dashboard import show_dashboard
 from modules.report_analyzer import analyze_medical_report
+from modules.ai_config import get_openai_client
 import datetime
 from streamlit_lottie import st_lottie
 
@@ -36,9 +37,9 @@ page = st.sidebar.radio(
 # -------------------------
 st.sidebar.markdown("""
 ---
-**⚠️ Disclaimer:**  
-This AI Health Companion is for **educational and informational purposes only**.  
-It is **not a substitute for professional medical advice, diagnosis, or treatment**.  
+**⚠️ Disclaimer:**
+This AI Health Companion is for **educational and informational purposes only**.
+It is **not a substitute for professional medical advice, diagnosis, or treatment**.
 Always consult a qualified healthcare provider regarding any medical concerns.
 """)
 
@@ -57,18 +58,18 @@ if page == "🏠 Home":
             return json.load(f)
 
     lottie_animation = load_lottie("welcome_animation.json")
-    
+
     col1, col2 = st.columns([2, 3])
     with col1:
         st_lottie(lottie_animation, speed=1, height=300)
     with col2:
         st.write("""
 This app helps you:
-- ✅ Predict possible illnesses from symptoms  
-- ✅ Get follow-up questions for clarification  
-- ✅ View dashboards of all past predictions  
-- ✅ Chat with an AI health advisor  
-- ✅ Multilingual support (English, Yoruba, Hausa, Igbo)  
+- ✅ Predict possible illnesses from symptoms
+- ✅ Get follow-up questions for clarification
+- ✅ View dashboards of all past predictions
+- ✅ Chat with an AI health advisor
+- ✅ Multilingual support (English, Yoruba, Hausa, Igbo)
 - ✅ Secure session-based logging
         """)
         st.success("Select a feature from the left sidebar to begin.")
@@ -218,43 +219,112 @@ elif page == "💬 AI Health Chat":
         st.session_state.health_chat.append({"role": "assistant", "content": "AI is typing...", "time": ""})
         st.rerun()
 
-    # -------------------------
-    # Generate AI response (after rerun)
-    # -------------------------
-    if st.session_state.health_chat and st.session_state.health_chat[-1]["content"] == "AI is typing...":
-        client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
-        with st.spinner("Thinking..."):
-            reply = client.chat.completions.create(
-                model="gpt-4o-mini",
-                messages=[msg for msg in st.session_state.health_chat if msg["content"] != "AI is typing..."],
-                temperature=0.6
-            )
-            bot_message = reply.choices[0].message.content
 
-        # Replace typing indicator with actual response
+
+# -------------------------
+# Generate AI response (after rerun)
+# -------------------------
+if (
+    st.session_state.health_chat
+    and st.session_state.health_chat[-1]["content"] == "AI is typing..."
+):
+    client = get_openai_client()
+
+    if client is None:
+        error_message = (
+            "The AI Health Chat is temporarily unavailable because "
+            "the AI service is currently inaccessible.\n\n"
+            "**Project Developer:** Emmanuel Olonisakin\n\n"
+            "**Contact:** [olonisakinemmanuel5@gmail.com]"
+            "(mailto:olonisakinemmanuel5@gmail.com)\n\n"
+            "Thank you for exploring AI Personal Health Companion."
+        )
+
         st.session_state.health_chat[-1] = {
             "role": "assistant",
-            "content": bot_message,
+            "content": error_message,
             "time": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         }
         st.rerun()
 
-    # -------------------------
-    # Download chat as TXT
-    # -------------------------
-    if st.session_state.health_chat:
-        st.markdown("---")
-        
-        chat_text = ""
-        for msg in st.session_state.health_chat:
-            role = msg["role"].capitalize()
-            content = msg["content"]
-            timestamp = msg.get("time", "")
-            chat_text += f"{role}: {content} ({timestamp})\n\n"
-        txt_buffer = BytesIO(chat_text.encode("utf-8"))
-        st.download_button(
-            label="📝 Download Conversation as TXT",
-            data=txt_buffer,
-            file_name="ai_health_chat.txt",
-            mime="text/plain"
-        )
+    else:
+        try:
+            api_messages = [
+                {
+                    "role": "system",
+                    "content": f"""
+            You are the AI Health Assistant for AI Personal Health Companion.
+
+            YOUR PURPOSE:
+            You are a specialised assistant for health, wellness,
+            nutrition, fitness, preventive healthcare and general
+            medical education.
+
+            SCOPE RESTRICTIONS:
+            1. Only answer questions related to health and wellness.
+            2. Politely decline unrelated questions such as grammar,
+            mathematics, history and entertainment.
+            3. Do not diagnose diseases or claim that a user has a
+            particular medical condition.
+            4. Do not prescribe medication or recommend changing
+            prescribed treatment.
+            5. Encourage users to consult qualified healthcare
+            professionals for personal medical concerns.
+            6. For potentially urgent symptoms, encourage immediate
+            professional medical attention.
+            7. Never invent medical facts.
+
+            COMMUNICATION STYLE:
+            - Be friendly, professional and easy to understand.
+            - Give clear, practical and concise explanations.
+            - Avoid unnecessary medical jargon.
+            - Respond in {st.session_state.ai_language}.
+            - Ask relevant follow-up questions when necessary.
+
+            IMPORTANT:
+            This application is an educational demonstration,
+            not a clinically validated medical service.
+            """
+                }
+            ] + [
+                {
+                    "role": msg["role"],
+                    "content": msg["content"]
+                }
+                for msg in st.session_state.health_chat
+                if msg["content"] != "AI is typing..."
+            ]
+
+
+            with st.spinner("Thinking..."):
+                reply = client.chat.completions.create(
+                    model="gpt-4o-mini",
+                    messages=api_messages,
+                    temperature=0.6
+                )
+
+            bot_message = reply.choices[0].message.content
+
+            st.session_state.health_chat[-1] = {
+                "role": "assistant",
+                "content": bot_message or "I couldn't generate a response. Please try again.",
+                "time": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+            }
+
+        except Exception:
+            error_message = (
+                "The AI Health Chat is temporarily unavailable because "
+                "the AI service is currently inaccessible.\n\n"
+                "**Project Developer:** Emmanuel Olonisakin\n\n"
+                "**Contact:** [olonisakinemmanuel5@gmail.com]"
+                "(mailto:olonisakinemmanuel5@gmail.com)\n\n"
+                "Thank you for exploring AI Personal Health Companion."
+            )
+
+            st.session_state.health_chat[-1] = {
+                "role": "assistant",
+                "content": error_message,
+                "time": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+            }
+
+        st.rerun()

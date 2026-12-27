@@ -1,9 +1,0 @@
-session_id,timestamp,symptoms,followup_answers,predicted_disease,confidence,risk,ai_tip
-5b4ffcd2-b95f-457c-b0c0-02e3111fa1e5,2025-11-18 12:08:38,back_pain,{},cervical spondylosis,80.0,High,Practice good posture and avoid prolonged periods of sitting or standing in the same position.
-56044900-2fc1-4c80-b12f-52afc9127c83,2025-11-18 12:11:26,belly_pain,{},AI Suggested,0,Medium,"Possible diseases:
-1. Gastritis
-2. Irritable bowel syndrome
-3. Appendicitis
-
-Health tip: It is important to stay hydrated and avoid foods that may irritate your stomach, such as spicy or greasy foods. If the pain persists or worsens, seek medical attention."
-c225b488-3789-4099-ae61-e80e5ff99f71,2025-11-18 16:01:01,"fever, cough, chills, headache","{""cough"": true, ""chills"": true, ""headache"": true}",bronchial asthma,80.0,High,"Avoid exposure to smoke, pollution, and allergens to help manage bronchial asthma."
