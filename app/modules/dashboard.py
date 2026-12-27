@@ -5,41 +5,33 @@
 
 import streamlit as st
 import pandas as pd
-import os
 import plotly.express as px
 import json
-
-CSV_FILE = "session_logs.csv"
 
 
 def show_dashboard():
 
     st.title("📊 Predictions Dashboard")
-    st.caption("Overview of your recorded symptom prediction sessions.")
+    st.caption(
+        "Overview of your recorded symptom prediction sessions."
+    )
 
     # -------------------------
-    # Check prediction records
+    # Get current user's prediction history
     # -------------------------
-    if not os.path.exists(CSV_FILE):
+    prediction_history = st.session_state.get(
+        "prediction_history", []
+    )
+
+    if not prediction_history:
         st.warning(
-            "No predictions found yet. Run the Symptom Checker first!"
+            "No predictions found yet. "
+            "Run the Symptom Checker first!"
         )
         return
 
-    try:
-        df_logs = pd.read_csv(
-            CSV_FILE,
-            quotechar='"',
-            encoding="utf-8",
-            dtype={"session_id": str}
-        )
-    except Exception:
-        st.error("Unable to read prediction records.")
-        return
-
-    if df_logs.empty:
-        st.warning("No prediction records available.")
-        return
+    # Convert current session history to DataFrame
+    df_logs = pd.DataFrame(prediction_history)
 
     # -------------------------
     # Prepare data
@@ -60,7 +52,7 @@ def show_dashboard():
 
     if missing_columns:
         st.error(
-            f"Dashboard data is missing required columns: "
+            "Dashboard data is missing required columns: "
             f"{', '.join(missing_columns)}"
         )
         return
@@ -69,6 +61,19 @@ def show_dashboard():
         df_logs["confidence"], errors="coerce"
     ).fillna(0)
 
+    df_logs["timestamp"] = pd.to_datetime(
+        df_logs["timestamp"], errors="coerce"
+    )
+
+    df_logs = (
+        df_logs.sort_values(
+            by="timestamp",
+            ascending=False,
+            na_position="last"
+        )
+        .reset_index(drop=True)
+    )
+
     # -------------------------
     # Dashboard overview
     # -------------------------
@@ -76,7 +81,9 @@ def show_dashboard():
 
     unique_conditions = df_logs[
         "predicted_disease"
-    ].replace(["No prediction", "AI Suggested", ""], pd.NA).dropna().nunique()
+    ].replace(
+        ["No prediction", "AI Suggested", ""], pd.NA
+    ).dropna().nunique()
 
     average_agreement = df_logs["confidence"].mean()
 
@@ -84,21 +91,21 @@ def show_dashboard():
 
     col1.metric("Total Predictions", total_predictions)
     col2.metric("Unique Predicted Conditions", unique_conditions)
-    col3.metric("Average Model Agreement", f"{average_agreement:.1f}%")
+    col3.metric(
+        "Average Model Agreement",
+        f"{average_agreement:.1f}%"
+    )
 
     st.markdown("---")
 
     # -------------------------
     # Show last 5 predictions
     # -------------------------
-    last5 = (
-        df_logs.tail(5)
-        .sort_values(by="timestamp", ascending=False)
-        .reset_index(drop=True)
-    )
+    last5 = df_logs.head(5).copy()
 
     last5["session_label"] = [
-        f"Prediction {i + 1}" for i in range(len(last5))
+        f"Prediction {i + 1}"
+        for i in range(len(last5))
     ]
 
     selected_session = st.selectbox(
@@ -118,8 +125,12 @@ def show_dashboard():
     col1, col2 = st.columns(2)
 
     with col1:
-        st.write(f"**Timestamp:** {session_data['timestamp']}")
-        st.write(f"**Symptoms:** {session_data['symptoms']}")
+        st.write(
+            f"**Timestamp:** {session_data['timestamp']}"
+        )
+        st.write(
+            f"**Symptoms:** {session_data['symptoms']}"
+        )
         st.write(
             f"**Follow-up Answers:** "
             f"{session_data['followup_answers']}"
@@ -141,8 +152,10 @@ def show_dashboard():
             "not a medical confidence score."
         )
 
-        if "ai_tip" in session_data and pd.notna(session_data["ai_tip"]):
-            st.info(f"💡 Health Tip: {session_data['ai_tip']}")
+        ai_tip = session_data.get("ai_tip")
+
+        if pd.notna(ai_tip) and ai_tip:
+            st.info(f"💡 Health Tip: {ai_tip}")
 
     # -------------------------
     # Model Agreement Chart
@@ -178,6 +191,7 @@ def show_dashboard():
     st.markdown("### 📋 Quick Summary")
 
     symptoms = str(session_data["symptoms"])
+
     symptom_count = len([
         symptom for symptom in symptoms.split(",")
         if symptom.strip()
@@ -193,8 +207,14 @@ def show_dashboard():
 
     summary_col1, summary_col2, summary_col3 = st.columns(3)
 
-    summary_col1.metric("Symptoms Recorded", symptom_count)
-    summary_col2.metric("Follow-up Questions", followup_count)
+    summary_col1.metric(
+        "Symptoms Recorded", symptom_count
+    )
+
+    summary_col2.metric(
+        "Follow-up Questions", followup_count
+    )
+
     summary_col3.metric(
         "Predicted Condition",
         str(session_data["predicted_disease"])
@@ -221,9 +241,11 @@ def show_dashboard():
     if not top_conditions.empty:
         st.bar_chart(top_conditions)
     else:
-        st.info("No valid prediction records available for analytics.")
+        st.info(
+            "No valid prediction records available for analytics."
+        )
 
     st.caption(
-        "This dashboard presents historical model outputs for "
-        "educational demonstration purposes only."
+        "This dashboard presents historical model outputs "
+        "for educational demonstration purposes only."
     )
