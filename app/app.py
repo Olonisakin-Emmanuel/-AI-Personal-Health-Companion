@@ -24,6 +24,14 @@ st.set_page_config(
 )
 
 # -------------------------
+# Global Session State
+# -------------------------
+if "health_chat" not in st.session_state:
+    st.session_state.health_chat = []
+
+if "ai_language" not in st.session_state:
+    st.session_state.ai_language = "English"
+# -------------------------
 # Sidebar Navigation
 # -------------------------
 st.sidebar.title("🩺 AI Health Companion")
@@ -101,16 +109,6 @@ elif page == "💬 AI Health Chat":
 
     st.title("💬 AI Health Chat Assistant")
     st.write("Ask any health-related question (not a medical diagnosis).")
-
-    # -------------------------
-    # Initialize session state
-    # -------------------------
-    if "health_chat" not in st.session_state:
-        st.session_state.health_chat = []
-
-    if "ai_language" not in st.session_state:
-        st.session_state.ai_language = "English"
-
     # -------------------------
     # Language selection
     # -------------------------
