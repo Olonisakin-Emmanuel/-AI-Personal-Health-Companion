@@ -9,10 +9,9 @@ from collections import Counter
 from difflib import get_close_matches
 from fuzzywuzzy import process
 from datetime import datetime
-import os, csv, uuid
+import os, uuid
 from modules.ai_config import get_openai_client
 
-CSV_FILE = "session_logs.csv"
 ai_tip_cache = {}
 
 # -------------------------------
@@ -193,9 +192,13 @@ def run_symptom_checker():
     st.title("🤖 Symptom Checker")
 
     # --- Initialize session_state safely ---
+    
     for key in ["page", "followup_index", "selected_main_symptom", "answers", "followup_queue", "session_id"]:
         if key not in st.session_state:
-            st.session_state[key] = "main" if key == "page" else 0 if key=="followup_index" else None if key in ["selected_main_symptom", "session_id"] else {}
+            st.session_state[key] = "main" if key == "page" else 0 if key == "followup_index" else None if key in ["selected_main_symptom", "session_id"] else {}
+    
+    if "prediction_history" not in st.session_state:
+        st.session_state.prediction_history = []
 
     models, le, symptom_columns = load_models_and_data()
 
@@ -312,7 +315,8 @@ def run_prediction(user_symptoms, models, le, symptom_columns, language):
         "diagnosis or a substitute for professional care."
     )
 
-    # Log session
+    
+    # Store prediction in the current user's session only
     if st.session_state.session_id is None:
         st.session_state.session_id = str(uuid.uuid4())
 
@@ -327,13 +331,12 @@ def run_prediction(user_symptoms, models, le, symptom_columns, language):
         "ai_tip": ai_tip,
     }
 
-    with open(CSV_FILE, "a", newline="", encoding="utf-8") as f:
-        writer = csv.DictWriter(f, fieldnames=result.keys())
-
-        if f.tell() == 0:
-            writer.writeheader()
-
-        writer.writerow(result)
+    # Prevent the same prediction from being saved twice
+    if not any(
+        item.get("session_id") == st.session_state.session_id
+        for item in st.session_state.prediction_history
+    ):
+        st.session_state.prediction_history.append(result)
 
     # Celebration animation
     st.balloons()
