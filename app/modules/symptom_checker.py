@@ -208,11 +208,125 @@ def run_symptom_checker():
     )
 
     translations = {
-        "English": {"select_symptoms": "Select your symptoms:", "predict": "🔍 Predict Disease"},
-        "Yoruba": {"select_symptoms": "Yan awọn aami aisan rẹ:", "predict": "🔍 Ṣe ayẹwo Arun"},
-        "Hausa": {"select_symptoms": "Zaɓi alamomin cutar ku:", "predict": "🔍 Yi Hasashen Cuta"},
-        "Igbo": {"select_symptoms": "Họrọ mgbaàmà gị:", "predict": "🔍 Mee Amụma Ọrịa"},
+        "English": {
+            "select_symptoms": "Select your symptoms:",
+            "predict": "🔍 Predict Disease",
+            "followup": "Follow-up for",
+            "question": "Question",
+            "yes": "Yes",
+            "no": "No",
+            "next": "Next ➡️",
+            "results": "🧠 Prediction Results",
+            "predicted": "Predicted condition:",
+            "agreement": "Model Agreement",
+            "agreement_explanation": (
+                "Model agreement indicates how many successfully "
+                "executed models selected the same result. It is not "
+                "a medical confidence score or diagnosis."
+            ),
+            "ai_tip": "💡 AI Health Tip:",
+            "tip_unavailable": "AI health tips are temporarily unavailable.",
+            "no_prediction": (
+                "The machine learning models could not generate "
+                "a prediction from the supplied symptoms."
+            ),
+            "disclaimer": (
+                "Educational demonstration only. This result is not "
+                "a medical diagnosis or a substitute for professional care."
+            ),
+            "new_prediction": "🔁 Start New Prediction"
+        },
+    
+        "Yoruba": {
+            "select_symptoms": "Yan awọn aami aisan rẹ:",
+            "predict": "🔍 Ṣe asọtẹlẹ arun",
+            "followup": "Awọn ibeere afikun nipa",
+            "question": "Ibeere",
+            "yes": "Bẹẹni",
+            "no": "Rara",
+            "next": "Tẹsiwaju ➡️",
+            "results": "🧠 Awọn abajade asọtẹlẹ",
+            "predicted": "Arun ti a sọtẹlẹ:",
+            "agreement": "Ibaramu awọn awoṣe",
+            "agreement_explanation": (
+                "Ibaramu awọn awoṣe fihan iye awọn awoṣe ti o ṣiṣẹ "
+                "ti o yan abajade kanna. Eyi kii ṣe idaniloju iṣoogun "
+                "tabi ayẹwo aisan."
+            ),
+            "ai_tip": "💡 Imọran ilera AI:",
+            "tip_unavailable": "Awọn imọran ilera AI ko si lọwọlọwọ.",
+            "no_prediction": (
+                "Awọn awoṣe ẹkọ ẹrọ ko le ṣe asọtẹlẹ "
+                "lati awọn aami aisan ti a pese."
+            ),
+            "disclaimer": (
+                "Eyi jẹ fun ẹkọ ati ifihan nikan. Abajade yii kii ṣe "
+                "ayẹwo iṣoogun tabi aropo fun itọju alamọdaju."
+            ),
+            "new_prediction": "🔁 Bẹrẹ asọtẹlẹ tuntun"
+        },
+    
+        "Hausa": {
+            "select_symptoms": "Zaɓi alamomin cutar da kake ji:",
+            "predict": "🔍 Yi hasashen cuta",
+            "followup": "Ƙarin tambayoyi game da",
+            "question": "Tambaya",
+            "yes": "Eh",
+            "no": "A'a",
+            "next": "Na gaba ➡️",
+            "results": "🧠 Sakamakon hasashe",
+            "predicted": "Cutar da aka yi hasashe:",
+            "agreement": "Daidaiton samfuran",
+            "agreement_explanation": (
+                "Daidaiton samfura yana nuna yawan samfuran da suka "
+                "yi aiki kuma suka zaɓi sakamako iri ɗaya. "
+                "Wannan ba tabbataccen ganewar likita ba ne."
+            ),
+            "ai_tip": "💡 Shawarar lafiya ta AI:",
+            "tip_unavailable": "Ba a samun shawarwarin lafiya na AI a yanzu.",
+            "no_prediction": (
+                "Samfuran koyon na'ura ba su iya yin hasashe "
+                "daga alamomin da aka bayar ba."
+            ),
+            "disclaimer": (
+                "Wannan don ilimi da gwaji ne kawai. "
+                "Sakamakon ba ganewar likita ba ne kuma "
+                "ba ya maye gurbin kulawar ƙwararren likita."
+            ),
+            "new_prediction": "🔁 Fara sabon hasashe"
+        },
+    
+        "Igbo": {
+            "select_symptoms": "Họrọ mgbaàmà ọrịa ị na-enwe:",
+            "predict": "🔍 Mee amụma ọrịa",
+            "followup": "Ajụjụ ndị ọzọ gbasara",
+            "question": "Ajụjụ",
+            "yes": "Ee",
+            "no": "Mba",
+            "next": "Gaa n'ihu ➡️",
+            "results": "🧠 Nsonaazụ amụma",
+            "predicted": "Ọrịa e buru amụma:",
+            "agreement": "Nkwekọrịta nke ụdị igwe",
+            "agreement_explanation": (
+                "Nkwekọrịta a na-egosi ọnụọgụ ụdị igwe ndị rụrụ ọrụ "
+                "ma họrọ otu nsonaazụ. Nke a abụghị nyocha ahụike "
+                "ma ọ bụ nkwenye na ọrịa dị."
+            ),
+            "ai_tip": "💡 Ndụmọdụ ahụike AI:",
+            "tip_unavailable": "Ndụmọdụ ahụike AI adịghị ugbu a.",
+            "no_prediction": (
+                "Ụdị igwe mmụta enweghị ike ịkọ amụma "
+                "site na mgbaàmà e nyere."
+            ),
+            "disclaimer": (
+                "Nke a bụ naanị maka mmụta na ngosi. "
+                "Nsonaazụ a abụghị nyocha ahụike ma ọ bụ "
+                "nnọchi anya nlekọta dọkịta."
+            ),
+            "new_prediction": "🔁 Malite amụma ọhụrụ"
+        }
     }
+
 
     st.subheader(translations[language]["select_symptoms"])
     selected_symptoms = st.multiselect("Select symptoms", options=symptom_columns)
