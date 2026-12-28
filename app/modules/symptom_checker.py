@@ -263,7 +263,6 @@ followup_translations = {
 # Main function
 # -------------------------------
 def run_symptom_checker():
-    st.title("🤖 Symptom Checker")
 
     # --- Initialize session_state safely ---
     
@@ -283,7 +282,9 @@ def run_symptom_checker():
 
     translations = {
         "English": {
-            "select_symptoms": "Select your symptoms:",
+            "title": "Symptom Checker",
+            "symptom_label": "Select symptoms",
+            "manual_input": "Or type additional symptoms (comma-separated):",
             "predict": "🔍 Predict Disease",
             "followup": "Follow-up for",
             "question": "Question",
@@ -312,7 +313,10 @@ def run_symptom_checker():
         },
     
         "Yoruba": {
-            "select_symptoms": "Yan awọn aami aisan rẹ:",
+            "title": "Olùṣàyẹ̀yẹ Àwọn Àmì Àìsàn",
+            "symptom_label": "Yan àwọn àmì àìsàn",
+            "manual_input": "Tàbí kọ àwọn àmì àìsàn míì síbí:",
+            "select_symptoms": "Yan àwọn àmì àìsàn rẹ:",
             "predict": "🔍 Ṣe asọtẹlẹ arun",
             "followup": "Awọn ibeere afikun nipa",
             "question": "Ibeere",
@@ -341,7 +345,9 @@ def run_symptom_checker():
         },
     
         "Hausa": {
-            "select_symptoms": "Zaɓi alamomin cutar da kake ji:",
+            "title": "Mai duba alamomin cuta",
+            "symptom_label": "Zaɓi alamomin cuta",
+            "manual_input": "Ko rubuta wasu alamomi (raba su da waƙafi):",
             "predict": "🔍 Yi hasashen cuta",
             "followup": "Ƙarin tambayoyi game da",
             "question": "Tambaya",
@@ -371,7 +377,9 @@ def run_symptom_checker():
         },
     
         "Igbo": {
-            "select_symptoms": "Họrọ mgbaàmà ọrịa ị na-enwe:",
+            "title": "Onye Nyocha Ihe Ịrịba Ama Ọrịa",
+            "symptom_label": "Họrọ ihe ịrịba ama ọrịa",
+            "manual_input": "Ma ọ bụ dee ihe ịrịba ama ndị ọzọ (kewaa ha na rikoma):",
             "predict": "🔍 Mee amụma ọrịa",
             "followup": "Ajụjụ ndị ọzọ gbasara",
             "question": "Ajụjụ",
@@ -401,10 +409,17 @@ def run_symptom_checker():
         }
     }
 
-
-    st.subheader(translations[language]["select_symptoms"])
-    selected_symptoms = st.multiselect("Select symptoms", options=symptom_columns)
-    manual_input = st.text_input("Or type additional symptoms (comma-separated):", placeholder="fever, cough")
+    st.title(f"🤖 {translations[language]['title']}")
+    
+    st.subheader(translations[language]["symptom_label"])
+    selected_symptoms =st.multiselect(
+        translations[language]["symptom_label"],
+        options=symptom_columns
+    )
+    manual_input = st.text_input(
+        translations[language]["manual_input"],
+        placeholder="fever, cough"
+    )
 
     user_symptoms = list(set(
         [s.lower().strip() for s in selected_symptoms] +
