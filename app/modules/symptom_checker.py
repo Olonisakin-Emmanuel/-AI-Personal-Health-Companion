@@ -465,12 +465,12 @@ def run_symptom_checker():
                 st.session_state.followup_index = 0
                 st.rerun()
         else:
-            run_prediction(user_symptoms, models, le, symptom_columns, language)
+            run_prediction(user_symptoms, models, le, symptom_columns, language, translations)
 
 # -------------------------------
 # Prediction runner
 # -------------------------------
-def run_prediction(user_symptoms, models, le, symptom_columns, language):
+def run_prediction(user_symptoms, models, le, symptom_columns, language, translations):
     prediction_symptoms = list(user_symptoms)
 
     # Add symptoms from follow-up answers
@@ -485,7 +485,14 @@ def run_prediction(user_symptoms, models, le, symptom_columns, language):
 
     ai_tip = ""
 
-    st.markdown("### 🧠 Prediction Results")
+    t = {
+    "English": translations["English"],
+    "Yoruba": translations["Yoruba"],
+    "Hausa": translations["Hausa"],
+    "Igbo": translations["Igbo"]
+    }
+    
+    st.markdown(f"### {t['results']}")
 
     if disease is not None:
         st.success(f"Predicted condition: {disease}")
