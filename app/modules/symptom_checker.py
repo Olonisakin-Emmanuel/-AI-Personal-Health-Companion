@@ -167,7 +167,23 @@ def get_ai_tip(disease, language):
 # -------------------------------
 # Follow-up questions
 # -------------------------------
-
+followup_map = {
+    "fever": [
+        {"question": "Do you have cough or chest pain?", "symptom_key": "cough"},
+        {"question": "Are you feeling chills or sweating?", "symptom_key": "chills"},
+        {"question": "Do you have headache?", "symptom_key": "headache"}
+    ],
+    "cough": [
+        {"question": "Is it a dry cough?", "symptom_key": "dry cough"},
+        {"question": "Do you have difficulty breathing?", "symptom_key": "shortness of breath"},
+        {"question": "Do you have chest pain?", "symptom_key": "chest pain"}
+    ],
+    "headache": [
+        {"question": "Do you feel dizzy?", "symptom_key": "dizziness"},
+        {"question": "Do you have blurred vision?", "symptom_key": "blurred vision"},
+        {"question": "Do you have nausea or vomiting?", "symptom_key": "nausea"}
+    ],
+}
 followup_translations = {
     "English": {
         "fever": [
