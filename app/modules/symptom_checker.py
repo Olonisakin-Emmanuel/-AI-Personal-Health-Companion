@@ -10,7 +10,7 @@ from difflib import get_close_matches
 from fuzzywuzzy import process
 from datetime import datetime
 import os, uuid
-from modules.ai_config import get_openai_client
+from modules.ai_config import get_openai_client  
 
 ai_tip_cache = {}
 
