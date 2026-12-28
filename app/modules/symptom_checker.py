@@ -167,23 +167,81 @@ def get_ai_tip(disease, language):
 # -------------------------------
 # Follow-up questions
 # -------------------------------
-followup_map = {
-    "fever": [
-        {"question": "Do you have cough or chest pain?", "symptom_key": "cough"},
-        {"question": "Are you feeling chills or sweating?", "symptom_key": "chills"},
-        {"question": "Do you have headache?", "symptom_key": "headache"}
-    ],
-    "cough": [
-        {"question": "Is it a dry cough?", "symptom_key": "dry cough"},
-        {"question": "Do you have difficulty breathing?", "symptom_key": "shortness of breath"},
-        {"question": "Do you have chest pain?", "symptom_key": "chest pain"}
-    ],
-    "headache": [
-        {"question": "Do you feel dizzy?", "symptom_key": "dizziness"},
-        {"question": "Do you have blurred vision?", "symptom_key": "blurred vision"},
-        {"question": "Do you have nausea or vomiting?", "symptom_key": "nausea"}
-    ],
+
+followup_translations = {
+    "English": {
+        "fever": [
+            "Do you have cough or chest pain?",
+            "Are you feeling chills or sweating?",
+            "Do you have headache?"
+        ],
+        "cough": [
+            "Is it a dry cough?",
+            "Do you have difficulty breathing?",
+            "Do you have chest pain?"
+        ],
+        "headache": [
+            "Do you feel dizzy?",
+            "Do you have blurred vision?",
+            "Do you have nausea or vomiting?"
+        ]
+    },
+
+    "Yoruba": {
+        "fever": [
+            "Ṣe o n kọ́ tàbí ṣe àyà rẹ ń dun ọ?",
+            "Ṣe òtútù ń mú ọ tàbí o ń rẹ́rìn-ín?",
+            "Ṣe orí ń ṣe ọ?"
+        ],
+        "cough": [
+            "Ṣé ikọ́ gbígbẹ ni o ní?",
+            "Ṣé o ní ìṣòro mímí?",
+            "Ṣé àyà rẹ ń dun ọ?"
+        ],
+        "headache": [
+            "Ṣé orí ń yí ọ?",
+            "Ṣé ojú rẹ ń rí ohun ríran?",
+            "Ṣé inú ń bí ọ tàbí o ń bì?"
+        ]
+    },
+
+    "Hausa": {
+        "fever": [
+            "Kana tari ko kana jin ciwon ƙirji?",
+            "Kana jin sanyi ko zufa?",
+            "Kana jin ciwon kai?"
+        ],
+        "cough": [
+            "Busasshen tari kake yi?",
+            "Kana samun wahalar numfashi?",
+            "Kana jin ciwon ƙirji?"
+        ],
+        "headache": [
+            "Kana jin jiri?",
+            "Kana ganin abubuwa ba da kyau?",
+            "Kana jin tashin zuciya ko amai?"
+        ]
+    },
+
+    "Igbo": {
+        "fever": [
+            "Ị na-akwara ụkwara ka ọ bụ obi gị na-afụ gị?",
+            "Ahụ̀ na-ajụ gị oyi ka ọ bụ ị na-agba ọsụsọ?",
+            "Isi na-afụ gị?"
+        ],
+        "cough": [
+            "Ụkwara kpọrọ nkụ ka ị na-akwara?",
+            "Ị na-enwe nsogbu iku ume?",
+            "Obi gị na-afụ gị?"
+        ],
+        "headache": [
+            "Isi na-agbagharị gị?",
+            "Ị na-ahụ ihe nke ọma?",
+            "Ị na-enwe ọgbụgbọ ma ọ bụ ịgbọ agbọ?"
+        ]
+    }
 }
+
 
 # -------------------------------
 # Main function
@@ -358,15 +416,32 @@ def run_symptom_checker():
             index = st.session_state.followup_index
             total_q = len(questions)
 
-            st.markdown(f"### 🧠 Follow-up for: **{main_symptom.capitalize()}**")
+            st.markdown(
+                f"### 🧠 {translations[language]['followup']} "
+                f"**{main_symptom.capitalize()}**"
+            )
             st.progress(index / total_q)
 
             if index < total_q:
                 q = questions[index]
-                with st.expander(f"Question {index+1} of {total_q}"):
-                    answer = st.radio(q['question'], ["Yes","No"], key=f"{main_symptom}_{index}")
-                    if st.button("Next ➡️", key=f"next_{main_symptom}_{index}"):
-                        st.session_state.answers[q["symptom_key"]] = (answer=="Yes")
+                with st.expander(
+                    f"{translations[language]['question']} {index+1} of {total_q}"
+                ):
+                    question_text = followup_translations[language][main_symptom][index]
+                
+                    answer = st.radio(
+                        question_text,
+                        [translations[language]["yes"], translations[language]["no"]],
+                        key=f"{main_symptom}_{index}"
+                    )
+                
+                    if st.button(
+                        translations[language]["next"],
+                        key=f"next_{main_symptom}_{index}"
+                    ):
+                        st.session_state.answers[q["symptom_key"]] = (
+                            answer == translations[language]["yes"]
+                        )
                         st.session_state.followup_index += 1
                         st.rerun()
             else:
