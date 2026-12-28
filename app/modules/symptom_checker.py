@@ -492,7 +492,7 @@ def run_prediction(user_symptoms, models, le, symptom_columns, language, transla
     "Igbo": translations["Igbo"]
     }
     
-    st.markdown(f"### {t['results']}")
+    st.markdown(f"### {translations[language]['results']}")
 
     if disease is not None:
         st.success(f"Predicted condition: {disease}")
