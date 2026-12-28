@@ -484,48 +484,36 @@ def run_prediction(user_symptoms, models, le, symptom_columns, language, transla
     )
 
     ai_tip = ""
-
-    t = {
-    "English": translations["English"],
-    "Yoruba": translations["Yoruba"],
-    "Hausa": translations["Hausa"],
-    "Igbo": translations["Igbo"]
-    }
     
     st.markdown(f"### {translations[language]['results']}")
-
+    
     if disease is not None:
-        st.success(f"Predicted condition: {disease}")
-
-        st.metric("Model Agreement", f"{agreement:.1f}%")
-
+        st.success(
+            f"{translations[language]['predicted']} {disease}"
+        )
+    
+        st.metric(
+            translations[language]["agreement"],
+            f"{agreement:.1f}%"
+        )
+    
         st.caption(
-            "Model agreement indicates how many successfully executed "
-            "models selected the same result. It is not a medical "
-            "confidence score or diagnosis."
+            translations[language]["agreement_explanation"]
         )
-
-        # Get optional AI health tip
+    
         ai_tip = get_ai_tip(disease, language)
-
+    
         if ai_tip and "unavailable" not in ai_tip.lower():
-            st.info(f"💡 AI Health Tip: {ai_tip}")
-        else:
             st.info(
-                "AI health tips are temporarily unavailable. "
-                "The ML prediction is still available."
+                f"{translations[language]['ai_tip']} {ai_tip}"
             )
-
+        else:
+            st.info(translations[language]["tip_unavailable"])
+    
     else:
-        st.warning(
-            "The machine learning models could not generate a "
-            "prediction from the supplied symptoms."
-        )
-
-    st.caption(
-        "Educational demonstration only. This result is not a medical "
-        "diagnosis or a substitute for professional care."
-    )
+        st.warning(translations[language]["no_prediction"])
+    
+    st.caption(translations[language]["disclaimer"])
 
     
     # Store prediction in the current user's session only
@@ -554,7 +542,7 @@ def run_prediction(user_symptoms, models, le, symptom_columns, language, transla
     st.balloons()
 
     # Start a new prediction
-    if st.button("🔁 Start New Prediction"):
+    if st.button(translations[language]["new_prediction"]):
         for key in [
             "followup_index",
             "selected_main_symptom",
